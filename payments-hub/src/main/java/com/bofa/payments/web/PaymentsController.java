@@ -107,10 +107,12 @@ public class PaymentsController {
     }
 
     @GetMapping(value = "/history/export", produces = MediaType.APPLICATION_XML_VALUE)
-    @ApiOperation("Payment activity as an STMT-XML 2.1 remittance advice")
-    public String exportHistory(@RequestParam String cif, Authentication auth) {
+    @ApiOperation("Completed payments for one statement month (yyyy-MM, default current) as an STMT-XML 2.1 "
+            + "remittance advice")
+    public String exportHistory(@RequestParam String cif, @RequestParam(required = false) String month,
+                                Authentication auth) {
         access.assertCanAct(auth, cif);
-        return exportService.exportXml(cif);
+        return exportService.exportXml(cif, month);
     }
 
     @PostMapping("/ops/release-bills")
