@@ -41,7 +41,8 @@ public class ApiExceptionHandler {
         return ResponseEntity.badRequest().body(new ApiError("VALIDATION", fields));
     }
 
-    @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestParameterException.class})
+    @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestParameterException.class,
+            InvalidRequestException.class})
     public ResponseEntity<ApiError> badRequest(Exception e) {
         return ResponseEntity.badRequest().body(new ApiError("BAD_REQUEST", "Malformed request"));
     }
