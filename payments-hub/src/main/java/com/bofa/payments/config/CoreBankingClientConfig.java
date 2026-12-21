@@ -1,7 +1,9 @@
 package com.bofa.payments.config;
 
+import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,7 +26,10 @@ public class CoreBankingClientConfig {
 
     @Bean
     public RestTemplate coreBankingRestTemplate(RestTemplateBuilder builder, CoreBankingProperties props) {
+        // HttpClient 5 resends any request, POST included, that gets a 429 or 503; coreRetry is the only retry.
         return builder
+                .requestFactoryBuilder(ClientHttpRequestFactoryBuilder.httpComponents()
+                        .withHttpClientCustomizer(HttpClientBuilder::disableAutomaticRetries))
                 .rootUri(props.getBaseUrl())
                 .basicAuthentication(props.getUsername(), props.getPassword())
                 .connectTimeout(Duration.ofMillis(props.getConnectTimeoutMs()))
