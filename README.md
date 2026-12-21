@@ -148,7 +148,8 @@ the vendored copy.
 
 ## Operations
 
-* Health: `/actuator/health`; metrics `/actuator/metrics`.
+* Health: `/actuator/health` (open, status only; component details need an OPS login). Metrics:
+  `/actuator/metrics` (OPS login). No other actuator endpoint is exposed over HTTP.
 * Logs carry the request id from `X-Request-Id` (generated if absent) in the `rid` slot.
 * Production log extracts and open investigations live in `ops/`.
 
