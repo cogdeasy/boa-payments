@@ -55,7 +55,7 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> database(DataAccessException e) {
         log.error("database error", e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ApiError("DB_ERROR", e.getMostSpecificCause().getMessage()));
+                .body(new ApiError("DB_ERROR", "Unexpected error"));
     }
 
     @ExceptionHandler(Exception.class)
