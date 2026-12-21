@@ -1,4 +1,10 @@
 # Standalone profile: in-process core-banking stub and the platform seed users.
+spring:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
 core:
   banking:
     base-url: http://localhost:${server.port}/__stub/core/api/v1

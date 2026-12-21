@@ -21,10 +21,7 @@ spring:
           time_zone: America/New_York
   h2:
     console:
-      enabled: true
-      path: /h2-console
-      settings:
-        web-allow-others: true
+      enabled: false
   jackson:
     default-property-inclusion: non_null
 
@@ -47,10 +44,11 @@ management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: health,info,metrics
   endpoint:
     health:
-      show-details: always
+      show-details: when-authorized
+      roles: OPS
 
 logging:
   pattern:
