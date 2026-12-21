@@ -18,7 +18,15 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> findByStatusAndSendOnLessThanEqualOrderBySendOnAsc(PaymentStatus status, Date sendOn);
 
+    /**
+     * P2P amount counted against the daily limit for one business date: sent, still posting, or timed out
+     * at core-banking (the debit may have posted).
+     */
     @Query("select sum(p.amount) from Payment p where p.cif = :cif and p.type = :type "
-            + "and p.status = com.bofa.payments.domain.PaymentStatus.SENT and p.createdAt >= :since")
-    Money sumSentSince(@Param("cif") String cif, @Param("type") PaymentType type, @Param("since") Date since);
+            + "and p.sendOn = :businessDate "
+            + "and (p.status in (com.bofa.payments.domain.PaymentStatus.SENT, "
+            + "com.bofa.payments.domain.PaymentStatus.PROCESSING) "
+            + "or (p.status = com.bofa.payments.domain.PaymentStatus.FAILED and p.failureReason = 'CORE_TIMEOUT'))")
+    Money sumCommittedOn(@Param("cif") String cif, @Param("type") PaymentType type,
+                         @Param("businessDate") Date businessDate);
 }
