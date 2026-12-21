@@ -9,6 +9,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /**
  * Thin client over the core-banking account and posting API ({@code /api/v1}).
  */
@@ -16,6 +19,9 @@ import org.springframework.web.client.RestTemplate;
 public class CoreBankingClient {
 
     private static final Logger log = LoggerFactory.getLogger(CoreBankingClient.class);
+
+    /** Core releases that do not send {@code transferId} on 409 DUPLICATE name the transfer in the message. */
+    private static final Pattern DUPLICATE_MESSAGE = Pattern.compile("already submitted as (TRF-[0-9]{8}-[0-9]+)$");
 
     private final RestTemplate rest;
     private final ObjectMapper mapper;
@@ -64,6 +70,12 @@ public class CoreBankingClient {
             }
         } catch (Exception ignored) {
             // non-JSON error page from the gateway; keep the status line
+        }
+        if (transferId == null && "DUPLICATE".equals(code) && message != null) {
+            Matcher m = DUPLICATE_MESSAGE.matcher(message);
+            if (m.find()) {
+                transferId = m.group(1);
+            }
         }
         return new CoreBankingException(e.getRawStatusCode(), code, message, transferId);
     }

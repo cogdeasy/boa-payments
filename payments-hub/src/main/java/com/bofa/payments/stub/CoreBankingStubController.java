@@ -68,7 +68,8 @@ public class CoreBankingStubController {
         Map<String, String> original = ledger.transferByKey(key);
         if (original != null) {
             ResponseEntity<Map<String, String>> duplicate =
-                    error(HttpStatus.CONFLICT, "DUPLICATE", "Idempotency key already used");
+                    error(HttpStatus.CONFLICT, "DUPLICATE",
+                            "Transfer already submitted as " + original.get("transferId"));
             duplicate.getBody().put("transferId", original.get("transferId"));
             return duplicate;
         }

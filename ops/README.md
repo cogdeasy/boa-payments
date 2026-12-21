@@ -43,5 +43,6 @@ Root cause: `P2pService` built the transfer request, and with it a fresh random 
 inside the retry callback. When core-banking posted a transfer but answered after the 2s read timeout,
 each retry carried a new key and was posted as a new debit. Fixed by using the `paymentId` as the key
 for every attempt (as bill pay does) and treating `409 DUPLICATE` on a retry as already sent (on a
-first attempt it is still a rejection). A customer
+first attempt it is still a rejection). The original `transferId` is read from the 409 body, or from
+its message on core-banking releases that do not send the field yet. A customer
 who retries from the app after a 504 still creates a new payment; that needs a client-supplied key.
