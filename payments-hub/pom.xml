@@ -30,6 +30,15 @@
             <groupId>com.bofa</groupId>
             <artifactId>boa-common</artifactId>
             <version>${boa-common.version}</version>
+            <exclusions>
+                <!-- BOF-20: boa-common 4.11.3 declares commons-collections 3.2.1 (CVE-2015-6420,
+                     CVE-2015-7501) but no class in it or in payments-hub uses it. Drop this
+                     exclusion when boa-common.version moves to a release without the pin. -->
+                <exclusion>
+                    <groupId>commons-collections</groupId>
+                    <artifactId>commons-collections</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <dependency>
