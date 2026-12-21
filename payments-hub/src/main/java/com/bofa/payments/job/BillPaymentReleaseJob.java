@@ -7,6 +7,7 @@ import com.bofa.payments.config.CoreBankingProperties;
 import com.bofa.payments.core.CoreAccount;
 import com.bofa.payments.core.CoreBankingClient;
 import com.bofa.payments.core.CoreBankingException;
+import com.bofa.payments.core.CoreTransfer;
 import com.bofa.payments.core.TransferRequest;
 import com.bofa.payments.core.TransferResponse;
 import com.bofa.payments.domain.Payment;
@@ -21,6 +22,8 @@ import org.springframework.web.client.ResourceAccessException;
 
 import java.util.Date;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Releases scheduled bill payments whose send-on date has arrived: checks available funds in
@@ -31,6 +34,8 @@ import java.util.List;
 public class BillPaymentReleaseJob {
 
     private static final Logger log = LoggerFactory.getLogger(BillPaymentReleaseJob.class);
+
+    private static final Pattern TRANSFER_ID = Pattern.compile("TRF-\\d{8}-\\d{6,}");
 
     private final PaymentRepository payments;
     private final CoreBankingClient core;
@@ -87,9 +92,7 @@ public class BillPaymentReleaseJob {
             return true;
         } catch (CoreBankingException e) {
             if ("DUPLICATE".equals(e.getCode())) {
-                log.info("bill payment already posted paymentId={}", payment.getPaymentId());
-                markReleased(payment, payment.getCoreTransferId());
-                return true;
+                return releaseIfAlreadyPosted(payment, e);
             }
             fail(payment, e.getCode());
             return false;
@@ -98,6 +101,51 @@ public class BillPaymentReleaseJob {
             fail(payment, "CORE_UNAVAILABLE");
             return false;
         }
+    }
+
+    /**
+     * DUPLICATE only says the key was seen before. The payment is released only when the transfer
+     * core-banking holds under that key is this payment's own debit; anything else is left FAILED
+     * for the exceptions report, with no transfer id recorded.
+     */
+    private boolean releaseIfAlreadyPosted(Payment payment, CoreBankingException duplicate) {
+        Matcher id = TRANSFER_ID.matcher(String.valueOf(duplicate.getMessage()));
+        if (!id.find()) {
+            fail(payment, "DUPLICATE_UNVERIFIED");
+            return false;
+        }
+        CoreTransfer existing;
+        try {
+            existing = core.getTransfer(id.group());
+        } catch (CoreBankingException | ResourceAccessException e) {
+            log.warn("bill payment duplicate could not be checked paymentId={}: {}", payment.getPaymentId(),
+                    e.getMessage());
+            fail(payment, "DUPLICATE_UNVERIFIED");
+            return false;
+        }
+        if (existing == null || !isDebitFor(payment, existing)) {
+            fail(payment, "DUPLICATE_MISMATCH");
+            return false;
+        }
+        log.info("bill payment already posted paymentId={}", payment.getPaymentId());
+        markReleased(payment, existing.getTransferId());
+        return true;
+    }
+
+    private boolean isDebitFor(Payment payment, CoreTransfer existing) {
+        if (existing.getTransferId() == null || existing.getAmount() == null || coreProps.getUsername() == null) {
+            return false;
+        }
+        Money posted;
+        try {
+            posted = Money.of(existing.getAmount());
+        } catch (RuntimeException e) {
+            return false;
+        }
+        return coreProps.getUsername().equals(existing.getInitiatedBy())
+                && payment.getFromAccount().equals(existing.getFromAccount())
+                && coreProps.getSuspenseAccount().equals(existing.getToAccount())
+                && payment.getAmount().compareTo(posted) == 0;
     }
 
     private void markReleased(Payment payment, String transferId) {

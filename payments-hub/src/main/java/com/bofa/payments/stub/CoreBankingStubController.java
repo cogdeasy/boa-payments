@@ -3,6 +3,7 @@ package com.bofa.payments.stub;
 import com.bofa.common.money.Money;
 import com.bofa.common.util.AccountNumbers;
 import com.bofa.common.util.BankDates;
+import com.bofa.payments.config.CoreBankingProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
@@ -38,12 +39,14 @@ public class CoreBankingStubController {
     private static final Logger log = LoggerFactory.getLogger("core-banking-stub");
 
     private final StubLedger ledger;
+    private final CoreBankingProperties coreProps;
     private volatile long baseLatencyMs = 40;
     private volatile double slowRatio = 0.0;
     private volatile long slowLatencyMs = 2600;
 
-    public CoreBankingStubController(StubLedger ledger) {
+    public CoreBankingStubController(StubLedger ledger, CoreBankingProperties coreProps) {
         this.ledger = ledger;
+        this.coreProps = coreProps;
     }
 
     @GetMapping("/api/v1/accounts/{accountNumber}")
@@ -65,8 +68,9 @@ public class CoreBankingStubController {
         String from = body.get("fromAccount");
         String to = body.get("toAccount");
         String key = body.get("idempotencyKey");
-        if (ledger.transferByKey(key) != null) {
-            return error(HttpStatus.CONFLICT, "DUPLICATE", "Idempotency key already used");
+        Map<String, String> existing = ledger.transferByKey(key);
+        if (existing != null) {
+            return error(HttpStatus.CONFLICT, "DUPLICATE", "Transfer already submitted as " + existing.get("transferId"));
         }
         StubLedger.StubAccount source = ledger.account(from);
         if (source == null || ledger.account(to) == null) {
@@ -94,6 +98,18 @@ public class CoreBankingStubController {
     @GetMapping("/api/v1/transfers")
     public List<Map<String, String>> transfers() {
         return ledger.transfers();
+    }
+
+    @GetMapping("/api/v1/transfers/{transferId}")
+    public ResponseEntity<?> transfer(@PathVariable String transferId) {
+        Map<String, String> posted = ledger.transferById(transferId);
+        if (posted == null) {
+            return error(HttpStatus.NOT_FOUND, "TRANSFER_NOT_FOUND", "No such transfer");
+        }
+        Map<String, String> record = new LinkedHashMap<>(posted);
+        // The stub has one caller, the hub's own core-banking login.
+        record.put("initiatedBy", coreProps.getUsername());
+        return ResponseEntity.ok(record);
     }
 
     @PostMapping("/latency")
