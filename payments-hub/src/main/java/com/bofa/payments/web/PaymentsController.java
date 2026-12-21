@@ -61,7 +61,8 @@ public class PaymentsController {
 
     @GetMapping("/payees")
     @ApiOperation("List a customer's active bill pay payees")
-    public List<PayeeView> payees(@RequestParam String cif) {
+    public List<PayeeView> payees(@RequestParam String cif, Authentication auth) {
+        access.assertCanAct(auth, cif);
         return payeeService.listPayees(cif);
     }
 
@@ -102,7 +103,9 @@ public class PaymentsController {
     @ApiOperation("Payment activity for a customer, newest first")
     public List<PaymentView> history(@RequestParam String cif,
                                      @RequestParam(required = false) String status,
-                                     @RequestParam(required = false) String sort) {
+                                     @RequestParam(required = false) String sort,
+                                     Authentication auth) {
+        access.assertCanAct(auth, cif);
         return historyDao.findHistory(cif, status, sort);
     }
 

@@ -78,4 +78,37 @@ class PaymentsControllerTest {
                                 + "\"amount\":\"10.00\",\"sendOn\":\"2026-12-01\"}"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void customerCannotListAnotherCustomersPayees() throws Exception {
+        mvc.perform(get("/api/v1/payments/payees").param("cif", "100000001")
+                        .with(httpBasic("marcus.oyelaran", "Welcome1!")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void customerCannotReadAnotherCustomersHistory() throws Exception {
+        mvc.perform(get("/api/v1/payments/history").param("cif", "100000001")
+                        .with(httpBasic("marcus.oyelaran", "Welcome1!")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void customerReadsOwnHistory() throws Exception {
+        mvc.perform(get("/api/v1/payments/history").param("cif", "100000002")
+                        .with(httpBasic("marcus.oyelaran", "Welcome1!")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void tellerReadsAnyCustomersPayeesAndHistory() throws Exception {
+        mvc.perform(get("/api/v1/payments/payees").param("cif", "100000001")
+                        .with(httpBasic("teller01", "Teller#2019")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/payments/history").param("cif", "100000001")
+                        .with(httpBasic("teller01", "Teller#2019")))
+                .andExpect(status().isOk());
+    }
 }
