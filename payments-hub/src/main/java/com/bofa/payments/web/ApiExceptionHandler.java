@@ -41,7 +41,8 @@ public class ApiExceptionHandler {
         return ResponseEntity.badRequest().body(new ApiError("VALIDATION", fields));
     }
 
-    @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestParameterException.class})
+    @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestParameterException.class,
+            InvalidRequestException.class})
     public ResponseEntity<ApiError> badRequest(Exception e) {
         return ResponseEntity.badRequest().body(new ApiError("BAD_REQUEST", "Malformed request"));
     }
@@ -55,7 +56,7 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> database(DataAccessException e) {
         log.error("database error", e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ApiError("DB_ERROR", e.getMostSpecificCause().getMessage()));
+                .body(new ApiError("DB_ERROR", "Unexpected error"));
     }
 
     @ExceptionHandler(Exception.class)
