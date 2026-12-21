@@ -23,10 +23,13 @@ java -jar payments-hub/target/payments-hub.jar                      # standalone
 java -jar payments-hub/target/payments-hub.jar --spring.profiles.active=platform   # real core-banking on :8080
 ```
 
+No credential is committed. The `local` profile needs `PMT_LOCAL_USER_PASSWORD` (any value; password of
+the seed users); other profiles need the variables listed under "Credentials" in `README.md`.
+
 Smoke test once running:
 
 ```bash
-curl -u dana.whitfield:Welcome1! 'http://localhost:8081/api/v1/payments/payees?cif=100000001'
+curl -u "dana.whitfield:$PMT_LOCAL_USER_PASSWORD" 'http://localhost:8081/api/v1/payments/payees?cif=100000001'
 ```
 
 Swagger UI: `http://localhost:8081/swagger-ui.html`.

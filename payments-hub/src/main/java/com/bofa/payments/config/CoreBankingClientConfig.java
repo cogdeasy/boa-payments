@@ -11,6 +11,7 @@ import org.springframework.retry.backoff.FixedBackOffPolicy;
 import org.springframework.retry.listener.RetryListenerSupport;
 import org.springframework.retry.policy.SimpleRetryPolicy;
 import org.springframework.retry.support.RetryTemplate;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 
@@ -24,9 +25,12 @@ public class CoreBankingClientConfig {
 
     @Bean
     public RestTemplate coreBankingRestTemplate(RestTemplateBuilder builder, CoreBankingProperties props) {
+        // SecretConfigGuard requires the service login everywhere except the in-process local stub.
+        if (StringUtils.hasText(props.getUsername())) {
+            builder = builder.basicAuthentication(props.getUsername(), props.getPassword());
+        }
         return builder
                 .rootUri(props.getBaseUrl())
-                .basicAuthentication(props.getUsername(), props.getPassword())
                 .setConnectTimeout(Duration.ofMillis(props.getConnectTimeoutMs()))
                 .setReadTimeout(Duration.ofMillis(props.getReadTimeoutMs()))
                 .build();

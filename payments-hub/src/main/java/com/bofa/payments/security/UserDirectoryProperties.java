@@ -12,9 +12,14 @@ import java.util.List;
 public class UserDirectoryProperties {
 
     private List<Entry> users = new ArrayList<>();
+    /** Local profile only: one password for every listed user that has none, hashed at start-up. */
+    private String localPassword;
 
     public List<Entry> getUsers() { return users; }
     public void setUsers(List<Entry> users) { this.users = users; }
+
+    public String getLocalPassword() { return localPassword; }
+    public void setLocalPassword(String localPassword) { this.localPassword = localPassword; }
 
     public static class Entry {
         private String username;

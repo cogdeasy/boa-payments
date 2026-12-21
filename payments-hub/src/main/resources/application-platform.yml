@@ -6,19 +6,5 @@ core:
 boa:
   billpay:
     release-cron: "0 * * * * *"
-  security:
-    users:
-      - username: dana.whitfield
-        password: "{noop}Welcome1!"
-        role: CUSTOMER
-        cif: "100000001"
-      - username: marcus.oyelaran
-        password: "{noop}Welcome1!"
-        role: CUSTOMER
-        cif: "100000002"
-      - username: teller01
-        password: "{noop}Teller#2019"
-        role: TELLER
-      - username: ops.batch
-        password: "{noop}Ops#Batch1"
-        role: OPS
+# Users are not committed. Supply boa.security.users from the environment or an external config
+# file (BOA_SECURITY_USERS_0_USERNAME, ..._PASSWORD, ..._ROLE, ..._CIF) with hashed passwords only.

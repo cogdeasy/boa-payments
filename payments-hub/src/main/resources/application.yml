@@ -31,8 +31,9 @@ spring:
 core:
   banking:
     base-url: http://localhost:8080/api/v1
-    username: ops.batch
-    password: Ops#Batch1
+    # Service login for core-banking; supplied by the environment / secret store, never committed.
+    username: ${PMT_CORE_USERNAME:}
+    password: ${PMT_CORE_PASSWORD:}
     connect-timeout-ms: 1000
     read-timeout-ms: 2000
     max-attempts: 3

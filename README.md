@@ -22,6 +22,7 @@ Requirements: JDK 11 and Maven 3.6+.
 
 ```bash
 mvn clean install                       # builds boa-common, then payments-hub, runs tests
+export PMT_LOCAL_USER_PASSWORD='<any value you choose>'   # password of the local seed users, never committed
 java -jar payments-hub/target/payments-hub.jar
 ```
 
@@ -31,31 +32,38 @@ releases due bill payments every 30 seconds.
 
 ```bash
 # payees for Dana Whitfield
-curl -u dana.whitfield:Welcome1! 'http://localhost:8081/api/v1/payments/payees?cif=100000001'
+curl -u "dana.whitfield:$PMT_LOCAL_USER_PASSWORD" 'http://localhost:8081/api/v1/payments/payees?cif=100000001'
 
 # schedule a bill payment
-curl -u dana.whitfield:Welcome1! -H 'Content-Type: application/json' \
+curl -u "dana.whitfield:$PMT_LOCAL_USER_PASSWORD" -H 'Content-Type: application/json' \
   -d '{"cif":"100000001","fromAccount":"104000123455","payeeId":"PY-1001","amount":"84.20","sendOn":"2026-12-01"}' \
   http://localhost:8081/api/v1/payments/bill
 
 # send money
-curl -u dana.whitfield:Welcome1! -H 'Content-Type: application/json' \
+curl -u "dana.whitfield:$PMT_LOCAL_USER_PASSWORD" -H 'Content-Type: application/json' \
   -d '{"cif":"100000001","fromAccount":"104000123455","recipient":{"email":"marcus.o@example.com"},"amount":"25.00","memo":"Lunch"}' \
   http://localhost:8081/api/v1/payments/p2p
 
 # history, and the XML remittance export
-curl -u dana.whitfield:Welcome1! 'http://localhost:8081/api/v1/payments/history?cif=100000001'
-curl -u dana.whitfield:Welcome1! 'http://localhost:8081/api/v1/payments/history/export?cif=100000001'
+curl -u "dana.whitfield:$PMT_LOCAL_USER_PASSWORD" 'http://localhost:8081/api/v1/payments/history?cif=100000001'
+curl -u "dana.whitfield:$PMT_LOCAL_USER_PASSWORD" 'http://localhost:8081/api/v1/payments/history/export?cif=100000001'
 ```
 
-Test users (local profile only) match the platform seed set:
+Test users (local profile only): `dana.whitfield` (CUSTOMER, CIF 100000001), `marcus.oyelaran`
+(CUSTOMER, CIF 100000002), `teller01` (TELLER) and `ops.batch` (OPS). They all take the password in
+`PMT_LOCAL_USER_PASSWORD`, which is hashed at start-up.
 
-| username | password | role | CIF |
-|---|---|---|---|
-| dana.whitfield | Welcome1! | CUSTOMER | 100000001 |
-| marcus.oyelaran | Welcome1! | CUSTOMER | 100000002 |
-| teller01 | Teller#2019 | TELLER | |
-| ops.batch | Ops#Batch1 | OPS | |
+### Credentials
+
+No credential is committed; start-up fails with a message naming whatever is missing.
+
+| variable | needed by | sets |
+|---|---|---|
+| `PMT_LOCAL_USER_PASSWORD` | `local` | password of the local seed users |
+| `PMT_CORE_USERNAME`, `PMT_CORE_PASSWORD` | every profile that calls a real core-banking | `core.banking.username/password` |
+| `PMT_DB_USERNAME`, `PMT_DB_PASSWORD` | `oracle` | `spring.datasource.username/password` |
+| `PMT_CORE_BASE_URL` | `oracle` | `core.banking.base-url`, must be `https://` |
+| `BOA_SECURITY_USERS_<n>_USERNAME`, `_PASSWORD`, `_ROLE`, `_CIF` | every profile except `local` | the user directory; passwords must be hashes such as `{bcrypt}...` |
 
 Seed accounts: `104000123455` / `104000123463` (Dana, checking / savings), `211000048218` /
 `211000048226` (Marcus, checking / savings), `307000555010` (payments suspense GL).
@@ -122,7 +130,7 @@ Errors use `{ "code": "...", "message": "..." }`, e.g. `NSF`, `INVALID_ACCOUNT`,
 * `POST /api/v1/transfers` with `{fromAccount, toAccount: 307000555010, amount, memo, idempotencyKey}`.
   Core-banking deduplicates on `idempotencyKey` (24h window) and returns `409 DUPLICATE` with the
   original `transferId` on replay.
-* Authenticated as the `ops.batch` service user over HTTP Basic. Connect timeout 1s, read timeout
+* Authenticated over HTTP Basic as the service user in `PMT_CORE_USERNAME`. Connect timeout 1s, read timeout
   2s, up to 3 attempts with 250ms backoff on I/O errors (`core.banking.*` in `application.yml`).
 * Bill payments use the `paymentId` as the idempotency key.
 
