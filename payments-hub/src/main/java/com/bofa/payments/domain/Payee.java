@@ -8,8 +8,8 @@ import javax.persistence.Id;
 import javax.persistence.Table;
 
 /**
- * A biller a customer pays through bill pay. The biller account number is stored as a TKN-1 token
- * (see boa-common LegacyTokenCipher) and only the last four digits are shown back to the customer.
+ * A biller a customer pays through bill pay. The biller account number is stored as a TKN-2 token
+ * (see AccountTokenCipher) and only the last four digits are shown back to the customer.
  */
 @Entity
 @Table(name = "PAYEE")
@@ -31,7 +31,7 @@ public class Payee {
     @Column(nullable = false, length = 16)
     private String category;
 
-    @Column(nullable = false, length = 64)
+    @Column(nullable = false, length = 128)
     private String accountToken;
 
     @Column(nullable = false, length = 4)

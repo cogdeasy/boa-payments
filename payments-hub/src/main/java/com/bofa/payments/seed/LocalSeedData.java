@@ -1,6 +1,5 @@
 package com.bofa.payments.seed;
 
-import com.bofa.common.crypto.LegacyTokenCipher;
 import com.bofa.common.money.Money;
 import com.bofa.common.util.BankDates;
 import com.bofa.payments.domain.Payee;
@@ -9,6 +8,7 @@ import com.bofa.payments.domain.PaymentStatus;
 import com.bofa.payments.domain.PaymentType;
 import com.bofa.payments.repository.PayeeRepository;
 import com.bofa.payments.repository.PaymentRepository;
+import com.bofa.payments.security.AccountTokenCipher;
 import com.bofa.payments.service.PaymentReferences;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
@@ -24,10 +24,12 @@ public class LocalSeedData implements CommandLineRunner {
 
     private final PayeeRepository payees;
     private final PaymentRepository payments;
+    private final AccountTokenCipher tokenCipher;
 
-    public LocalSeedData(PayeeRepository payees, PaymentRepository payments) {
+    public LocalSeedData(PayeeRepository payees, PaymentRepository payments, AccountTokenCipher tokenCipher) {
         this.payees = payees;
         this.payments = payments;
+        this.tokenCipher = tokenCipher;
     }
 
     @Override
@@ -56,7 +58,7 @@ public class LocalSeedData implements CommandLineRunner {
         p.setCif(cif);
         p.setName(name);
         p.setCategory(category);
-        p.setAccountToken(LegacyTokenCipher.encrypt(accountNumber));
+        p.setAccountToken(tokenCipher.encrypt(accountNumber));
         p.setAccountLast4(accountNumber.substring(accountNumber.length() - 4));
         p = payees.save(p);
         p.setPayeeId(PaymentReferences.payeeId(p.getId()));

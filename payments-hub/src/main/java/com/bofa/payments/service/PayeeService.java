@@ -1,9 +1,9 @@
 package com.bofa.payments.service;
 
-import com.bofa.common.crypto.LegacyTokenCipher;
 import com.bofa.common.util.AuditLogger;
 import com.bofa.payments.domain.Payee;
 import com.bofa.payments.repository.PayeeRepository;
+import com.bofa.payments.security.AccountTokenCipher;
 import com.bofa.payments.web.dto.NewPayeeRequest;
 import com.bofa.payments.web.dto.PayeeView;
 import org.springframework.stereotype.Service;
@@ -16,9 +16,11 @@ import java.util.stream.Collectors;
 public class PayeeService {
 
     private final PayeeRepository payees;
+    private final AccountTokenCipher tokenCipher;
 
-    public PayeeService(PayeeRepository payees) {
+    public PayeeService(PayeeRepository payees, AccountTokenCipher tokenCipher) {
         this.payees = payees;
+        this.tokenCipher = tokenCipher;
     }
 
     @Transactional(readOnly = true)
@@ -34,7 +36,7 @@ public class PayeeService {
         payee.setCif(request.getCif());
         payee.setName(request.getName().trim());
         payee.setCategory(request.getCategory());
-        payee.setAccountToken(LegacyTokenCipher.encrypt(request.getAccountNumber()));
+        payee.setAccountToken(tokenCipher.encrypt(request.getAccountNumber()));
         // Billers print the account number with or without dashes; the last four are digits only.
         String acct = request.getAccountNumber().replace("-", "");
         payee.setAccountLast4(acct.substring(acct.length() - 4));
