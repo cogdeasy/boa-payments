@@ -148,7 +148,10 @@ the vendored copy.
 
 ## Operations
 
-* Health: `/actuator/health`; metrics `/actuator/metrics`.
+* Health: `/actuator/health` (open; component details for OPS only). Metrics: `/actuator/metrics`
+  (OPS only). No other actuator endpoint is exposed.
+* The H2 console (`/h2-console`) exists in the `local` profile only, needs an OPS login and accepts
+  connections from localhost only.
 * Logs carry the request id from `X-Request-Id` (generated if absent) in the `rid` slot.
 * Production log extracts and open investigations live in `ops/`.
 
