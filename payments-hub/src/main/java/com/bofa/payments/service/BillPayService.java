@@ -44,7 +44,7 @@ public class BillPayService {
     @Transactional
     public Payment schedule(BillPaymentRequest request, String actor) {
         Money amount = Money.of(request.getAmount());
-        if (amount.compareTo(Money.zero()) <= 0 || amount.isGreaterThan(MAX_BILL_PAYMENT)) {
+        if (amount.compareTo(Money.zero()) < 0 || amount.isGreaterThan(MAX_BILL_PAYMENT)) {
             throw new PaymentRejectedException("INVALID_AMOUNT", "Amount must be between 0.01 and 25000.00");
         }
         Date today = BankDates.businessDate(new Date());

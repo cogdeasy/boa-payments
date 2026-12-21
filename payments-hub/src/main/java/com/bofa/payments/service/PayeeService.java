@@ -35,7 +35,8 @@ public class PayeeService {
         payee.setName(request.getName().trim());
         payee.setCategory(request.getCategory());
         payee.setAccountToken(LegacyTokenCipher.encrypt(request.getAccountNumber()));
-        String acct = request.getAccountNumber();
+        // Billers print the account number with or without dashes; the last four are digits only.
+        String acct = request.getAccountNumber().replace("-", "");
         payee.setAccountLast4(acct.substring(acct.length() - 4));
         payee = payees.save(payee);
         payee.setPayeeId(PaymentReferences.payeeId(payee.getId()));
