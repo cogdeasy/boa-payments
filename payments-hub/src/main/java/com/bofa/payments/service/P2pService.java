@@ -61,8 +61,8 @@ public class P2pService {
         }
         String recipientValue = hasEmail ? recipient.getEmail().trim().toLowerCase() : recipient.getPhone();
 
-        log.info("P2P send requested cif={} fromAccount={} recipient={} amount={}", request.getCif(),
-                request.getFromAccount(), recipientValue, request.getAmount());
+        log.info("P2P send requested cif={} fromAccount={} recipientType={} amount={}", request.getCif(),
+                AccountNumbers.mask(request.getFromAccount()), hasEmail ? "EMAIL" : "PHONE", request.getAmount());
 
         Money amount = Money.of(request.getAmount());
         if (amount.compareTo(Money.zero()) <= 0) {
