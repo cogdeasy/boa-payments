@@ -11,7 +11,9 @@ import com.bofa.payments.core.TransferRequest;
 import com.bofa.payments.core.TransferResponse;
 import com.bofa.payments.domain.Payment;
 import com.bofa.payments.domain.PaymentStatus;
+import com.bofa.payments.repository.PayeeRepository;
 import com.bofa.payments.repository.PaymentRepository;
+import com.bofa.payments.service.PayeeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -24,8 +26,9 @@ import java.util.List;
 
 /**
  * Releases scheduled bill payments whose send-on date has arrived: checks available funds in
- * core-banking and posts the debit to the bill pay suspense GL. Payments that hit an I/O error are
- * marked FAILED with CORE_UNAVAILABLE so they show up in the daily exceptions report.
+ * core-banking and posts the debit to the bill pay suspense GL. Payments whose payee is no longer
+ * active are cancelled, not posted. Payments that hit an I/O error are marked FAILED with
+ * CORE_UNAVAILABLE so they show up in the daily exceptions report.
  */
 @Component
 public class BillPaymentReleaseJob {
@@ -33,11 +36,14 @@ public class BillPaymentReleaseJob {
     private static final Logger log = LoggerFactory.getLogger(BillPaymentReleaseJob.class);
 
     private final PaymentRepository payments;
+    private final PayeeRepository payees;
     private final CoreBankingClient core;
     private final CoreBankingProperties coreProps;
 
-    public BillPaymentReleaseJob(PaymentRepository payments, CoreBankingClient core, CoreBankingProperties coreProps) {
+    public BillPaymentReleaseJob(PaymentRepository payments, PayeeRepository payees, CoreBankingClient core,
+                                 CoreBankingProperties coreProps) {
         this.payments = payments;
+        this.payees = payees;
         this.core = core;
         this.coreProps = coreProps;
     }
@@ -67,6 +73,10 @@ public class BillPaymentReleaseJob {
     }
 
     private boolean release(Payment payment) {
+        if (!payeeIsActive(payment)) {
+            cancel(payment, PayeeService.PAYEE_REMOVED);
+            return false;
+        }
         try {
             CoreAccount account = core.getAccount(payment.getFromAccount());
             if (!account.isOpen()) {
@@ -98,6 +108,20 @@ public class BillPaymentReleaseJob {
             fail(payment, "CORE_UNAVAILABLE");
             return false;
         }
+    }
+
+    private boolean payeeIsActive(Payment payment) {
+        return payees.findByPayeeId(payment.getPayeeId())
+                .filter(p -> p.isActive() && p.getCif().equals(payment.getCif()))
+                .isPresent();
+    }
+
+    private void cancel(Payment payment, String reason) {
+        payment.setStatus(PaymentStatus.CANCELLED);
+        payment.setFailureReason(reason);
+        log.warn("bill payment cancelled paymentId={} payeeId={} reason={}", payment.getPaymentId(),
+                payment.getPayeeId(), reason);
+        AuditLogger.record("AUD-BP-CANCEL", "system", "paymentId=" + payment.getPaymentId() + " reason=" + reason);
     }
 
     private void markReleased(Payment payment, String transferId) {
