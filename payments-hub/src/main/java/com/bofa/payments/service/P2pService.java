@@ -117,17 +117,19 @@ public class P2pService {
                 "P2P " + p.getPaymentId() + (p.getMemo() == null ? "" : " " + p.getMemo()),
                 p.getPaymentId());
         try {
-            String transferId;
-            try {
-                transferId = coreRetry.execute(ctx -> core.postTransfer(transfer)).getTransferId();
-            } catch (CoreBankingException e) {
-                if (!"DUPLICATE".equals(e.getCode())) {
+            String transferId = coreRetry.execute(ctx -> {
+                try {
+                    return core.postTransfer(transfer).getTransferId();
+                } catch (CoreBankingException e) {
+                    // Only after one of our own attempts timed out does DUPLICATE mean "already posted".
+                    if (ctx.getRetryCount() > 0 && "DUPLICATE".equals(e.getCode())) {
+                        log.info("P2P already posted paymentId={} transferId={}", p.getPaymentId(),
+                                e.getTransferId());
+                        return e.getTransferId();
+                    }
                     throw e;
                 }
-                // An earlier attempt timed out on our side but was posted by core-banking.
-                log.info("P2P already posted paymentId={} transferId={}", payment.getPaymentId(), e.getTransferId());
-                transferId = e.getTransferId();
-            }
+            });
             payment.setStatus(PaymentStatus.SENT);
             payment.setCoreTransferId(transferId);
             payment.setReleasedAt(new Date());

@@ -42,5 +42,6 @@ Reconciliation has been handling the refunds manually against the suspense GL.
 Root cause: `P2pService` built the transfer request, and with it a fresh random `idempotencyKey`,
 inside the retry callback. When core-banking posted a transfer but answered after the 2s read timeout,
 each retry carried a new key and was posted as a new debit. Fixed by using the `paymentId` as the key
-for every attempt (as bill pay does) and treating `409 DUPLICATE` on a retry as already sent. A customer
+for every attempt (as bill pay does) and treating `409 DUPLICATE` on a retry as already sent (on a
+first attempt it is still a rejection). A customer
 who retries from the app after a 504 still creates a new payment; that needs a client-supplied key.

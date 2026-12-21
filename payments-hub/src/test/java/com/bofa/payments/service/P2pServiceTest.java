@@ -82,6 +82,22 @@ class P2pServiceTest {
     }
 
     @Test
+    void duplicateOnTheFirstAttemptIsARejectionNotASend() {
+        given(core.postTransfer(any(TransferRequest.class)))
+                .willThrow(new CoreBankingException(409, "DUPLICATE", "Idempotency key already used",
+                        "TRF-20261118-000001"));
+
+        PaymentRejectedException e = catchThrowableOfType(() -> service.send(request(), "dana.whitfield"),
+                PaymentRejectedException.class);
+
+        assertThat(e.getCode()).isEqualTo("DUPLICATE");
+        ArgumentCaptor<Payment> saved = ArgumentCaptor.forClass(Payment.class);
+        verify(payments).save(saved.capture());
+        assertThat(saved.getValue().getStatus()).isEqualTo(PaymentStatus.FAILED);
+        assertThat(saved.getValue().getCoreTransferId()).isNull();
+    }
+
+    @Test
     void exhaustedRetriesFailThePaymentWithOneKeyAcrossAllAttempts() {
         given(core.postTransfer(any(TransferRequest.class)))
                 .willThrow(new ResourceAccessException("Read timed out"));
