@@ -20,7 +20,7 @@ mvn -pl payments-hub test                 # payments tests only (after one insta
 mvn -pl payments-hub test -Dtest=BillPayServiceTest
 mvn verify                                # tests + JaCoCo report in payments-hub/target/site/jacoco
 java -jar payments-hub/target/payments-hub.jar                      # standalone, local profile
-java -jar payments-hub/target/payments-hub.jar --spring.profiles.active=platform   # real core-banking on :8080
+java -jar payments-hub/target/payments-hub.jar --spring.profiles.active=platform   # real core-banking on :8080 (needs CORE_BANKING_USERNAME / CORE_BANKING_PASSWORD)
 ```
 
 Smoke test once running:

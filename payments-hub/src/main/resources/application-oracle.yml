@@ -2,8 +2,8 @@
 spring:
   datasource:
     url: jdbc:oracle:thin:@//pmtdb-scan.bofa.com:1521/PMTHUB
-    username: PMT_APP
-    password: Pmthub#2020q3
+    username: ${PMT_DB_USERNAME}
+    password: ${PMT_DB_PASSWORD}
     driver-class-name: oracle.jdbc.OracleDriver
     hikari:
       maximum-pool-size: 20

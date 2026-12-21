@@ -24,12 +24,21 @@ public class CoreBankingClientConfig {
 
     @Bean
     public RestTemplate coreBankingRestTemplate(RestTemplateBuilder builder, CoreBankingProperties props) {
+        requireSet("core.banking.username", props.getUsername());
+        requireSet("core.banking.password", props.getPassword());
         return builder
                 .rootUri(props.getBaseUrl())
                 .basicAuthentication(props.getUsername(), props.getPassword())
                 .setConnectTimeout(Duration.ofMillis(props.getConnectTimeoutMs()))
                 .setReadTimeout(Duration.ofMillis(props.getReadTimeoutMs()))
                 .build();
+    }
+
+    /** Property binding leaves an unset {@code ${VAR}} in place instead of failing, so check here. */
+    private static void requireSet(String property, String value) {
+        if (value == null || value.isEmpty() || value.startsWith("${")) {
+            throw new IllegalStateException(property + " is not set; supply it from the environment");
+        }
     }
 
     /**

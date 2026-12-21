@@ -2,6 +2,9 @@
 core:
   banking:
     base-url: http://localhost:${server.port}/__stub/core/api/v1
+    # The in-process stub sits behind the same login filter, so call it as the seed OPS user below.
+    username: ops.batch
+    password: Ops#Batch1
 
 boa:
   billpay:
