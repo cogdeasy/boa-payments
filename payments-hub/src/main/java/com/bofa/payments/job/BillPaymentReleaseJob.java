@@ -21,16 +21,20 @@ import org.springframework.web.client.ResourceAccessException;
 
 import java.util.Date;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Releases scheduled bill payments whose send-on date has arrived: checks available funds in
  * core-banking and posts the debit to the bill pay suspense GL. Payments that hit an I/O error stay
- * SCHEDULED and are picked up by the next run.
+ * SCHEDULED and are picked up by the next run. A RELEASED payment always carries its core transfer id.
  */
 @Component
 public class BillPaymentReleaseJob {
 
     private static final Logger log = LoggerFactory.getLogger(BillPaymentReleaseJob.class);
+
+    private static final Pattern TRANSFER_ID = Pattern.compile("\\bTRF-\\d{8}-\\d+\\b");
 
     private final PaymentRepository payments;
     private final CoreBankingClient core;
@@ -87,8 +91,14 @@ public class BillPaymentReleaseJob {
             return true;
         } catch (CoreBankingException e) {
             if ("DUPLICATE".equals(e.getCode())) {
+                String transferId = duplicateTransferId(payment, e);
+                if (transferId == null) {
+                    log.error("bill payment already posted paymentId={} but core did not return its transfer id; "
+                            + "not marked RELEASED: {}", payment.getPaymentId(), e.getMessage());
+                    return false;
+                }
                 log.info("bill payment already posted paymentId={}", payment.getPaymentId());
-                markReleased(payment, payment.getCoreTransferId());
+                markReleased(payment, transferId);
                 return true;
             }
             fail(payment, e.getCode());
@@ -97,6 +107,18 @@ public class BillPaymentReleaseJob {
             log.warn("bill payment release deferred paymentId={}: {}", payment.getPaymentId(), e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * The earlier attempt posted in core-banking but its response never reached us, so the payment has
+     * no transfer id yet. Core names the existing posting in the DUPLICATE rejection.
+     */
+    private static String duplicateTransferId(Payment payment, CoreBankingException e) {
+        if (payment.getCoreTransferId() != null) {
+            return payment.getCoreTransferId();
+        }
+        Matcher m = TRANSFER_ID.matcher(String.valueOf(e.getMessage()));
+        return m.find() ? m.group() : null;
     }
 
     private void markReleased(Payment payment, String transferId) {

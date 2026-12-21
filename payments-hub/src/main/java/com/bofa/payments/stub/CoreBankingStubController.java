@@ -65,8 +65,9 @@ public class CoreBankingStubController {
         String from = body.get("fromAccount");
         String to = body.get("toAccount");
         String key = body.get("idempotencyKey");
-        if (ledger.transferByKey(key) != null) {
-            return error(HttpStatus.CONFLICT, "DUPLICATE", "Idempotency key already used");
+        Map<String, String> existing = ledger.transferByKey(key);
+        if (existing != null) {
+            return error(HttpStatus.CONFLICT, "DUPLICATE", "Transfer already submitted as " + existing.get("transferId"));
         }
         StubLedger.StubAccount source = ledger.account(from);
         if (source == null || ledger.account(to) == null) {
