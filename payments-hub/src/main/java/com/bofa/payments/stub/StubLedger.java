@@ -75,6 +75,17 @@ public class StubLedger {
         return t;
     }
 
+    public Map<String, String> transferById(String transferId) {
+        synchronized (transfers) {
+            for (Map<String, String> t : transfers) {
+                if (t.get("transferId").equals(transferId)) {
+                    return t;
+                }
+            }
+        }
+        return null;
+    }
+
     public List<Map<String, String>> transfers() {
         synchronized (transfers) {
             return new ArrayList<>(transfers);
