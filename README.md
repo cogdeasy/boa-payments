@@ -83,7 +83,7 @@ java -jar payments-hub/target/payments-hub.jar --spring.profiles.active=platform
 | POST | `/api/v1/payments/bill` | CUSTOMER, TELLER | `{cif, fromAccount, payeeId, amount, sendOn}` -> `{paymentId, status: SCHEDULED}` |
 | POST | `/api/v1/payments/p2p` | CUSTOMER, TELLER | `{cif, fromAccount, recipient: {email\|phone}, amount, memo}` -> `{paymentId, status: SENT}` |
 | GET | `/api/v1/payments/history?cif=` | authenticated | optional `status`, `sort` |
-| GET | `/api/v1/payments/history/export?cif=` | authenticated | XML remittance advice (boa-common `StatementXml`) |
+| GET | `/api/v1/payments/history/export?cif=` | authenticated | XML remittance advice (boa-common `StatementXml`) for one statement month: optional `month=yyyy-MM` (default current bank month); only `RELEASED`/`SENT` payments, bill payments carry the payee name |
 | POST | `/api/v1/payments/ops/release-bills` | OPS | run the release job now |
 
 Amounts are decimal strings with two places, dates are `yyyy-MM-dd` (bank time zone
