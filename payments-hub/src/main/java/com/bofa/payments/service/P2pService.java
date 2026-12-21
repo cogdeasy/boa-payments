@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.ResourceAccessException;
 
+import java.time.Clock;
 import java.util.Date;
 import java.util.UUID;
 
@@ -42,13 +43,15 @@ public class P2pService {
     private final CoreBankingClient core;
     private final RetryTemplate coreRetry;
     private final CoreBankingProperties coreProps;
+    private final Clock clock;
 
     public P2pService(PaymentRepository payments, CoreBankingClient core, RetryTemplate coreBankingRetryTemplate,
-                      CoreBankingProperties coreProps) {
+                      CoreBankingProperties coreProps, Clock clock) {
         this.payments = payments;
         this.core = core;
         this.coreRetry = coreBankingRetryTemplate;
         this.coreProps = coreProps;
+        this.clock = clock;
     }
 
     @Transactional(noRollbackFor = {CoreUnavailableException.class, PaymentRejectedException.class})
@@ -71,9 +74,9 @@ public class P2pService {
         if (amount.isGreaterThan(PER_TRANSFER_LIMIT)) {
             throw new PaymentRejectedException("LIMIT_EXCEEDED", "Amount exceeds the per-transfer P2P limit");
         }
-        Date now = new Date();
+        Date now = Date.from(clock.instant());
         Date businessDate = BankDates.businessDate(now);
-        Money sentToday = payments.sumSentSince(request.getCif(), PaymentType.P2P, businessDate);
+        Money sentToday = payments.sumSentOn(request.getCif(), PaymentType.P2P, businessDate);
         if (sentToday == null) {
             sentToday = Money.zero();
         }
@@ -120,7 +123,7 @@ public class P2pService {
                     UUID.randomUUID().toString())));
             payment.setStatus(PaymentStatus.SENT);
             payment.setCoreTransferId(posted.getTransferId());
-            payment.setReleasedAt(new Date());
+            payment.setReleasedAt(Date.from(clock.instant()));
         } catch (CoreBankingException e) {
             payment.setStatus(PaymentStatus.FAILED);
             payment.setFailureReason(e.getCode());
