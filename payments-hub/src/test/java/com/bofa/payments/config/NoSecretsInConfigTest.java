@@ -45,7 +45,7 @@ class NoSecretsInConfigTest {
         CoreBankingProperties props = new CoreBankingProperties();
         props.setBaseUrl("http://localhost:8080/api/v1");
         props.setUsername("ops.batch");
-        props.setPassword("${CORE_BANKING_PASSWORD}");
+        props.setPassword("${PMT_CORE_PASSWORD}");
 
         assertThatThrownBy(() -> new CoreBankingClientConfig().coreBankingRestTemplate(new RestTemplateBuilder(), props))
                 .isInstanceOf(IllegalStateException.class)

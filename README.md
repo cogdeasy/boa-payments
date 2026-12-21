@@ -79,7 +79,7 @@ core-banking login; without the database login the Oracle connection fails at st
 
 | variable | used by | what |
 |---|---|---|
-| `CORE_BANKING_USERNAME`, `CORE_BANKING_PASSWORD` | `platform` | service login for core-banking |
+| `PMT_CORE_USERNAME`, `PMT_CORE_PASSWORD` | `platform` | service login for core-banking |
 | `PMT_DB_USERNAME`, `PMT_DB_PASSWORD` | `oracle` | Oracle schema login |
 
 ## API
