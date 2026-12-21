@@ -23,7 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.util.Date;
-import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Person-to-person transfers to an email or US mobile number. Funds are debited from the customer's
@@ -37,6 +38,7 @@ public class P2pService {
     static final Money PER_TRANSFER_LIMIT = Money.of("2500.00");
     static final Money DAILY_LIMIT = Money.of("2500.00");
     static final int MAX_MEMO_FOR_CORE = 35;
+    private static final Pattern TRANSFER_ID = Pattern.compile("TRF-\\d{8}-\\d+");
 
     private final PaymentRepository payments;
     private final CoreBankingClient core;
@@ -73,7 +75,7 @@ public class P2pService {
         }
         Date now = new Date();
         Date businessDate = BankDates.businessDate(now);
-        Money sentToday = payments.sumSentSince(request.getCif(), PaymentType.P2P, businessDate);
+        Money sentToday = payments.sumSentOrPendingSince(request.getCif(), PaymentType.P2P, businessDate);
         if (sentToday == null) {
             sentToday = Money.zero();
         }
@@ -112,32 +114,74 @@ public class P2pService {
         final Payment p = payment;
 
         try {
-            TransferResponse posted = coreRetry.execute(ctx -> core.postTransfer(new TransferRequest(
+            // One key per payment: a retry after a read timeout must not post a second transfer.
+            TransferRequest transfer = new TransferRequest(
                     p.getFromAccount(),
                     coreProps.getSuspenseAccount(),
                     p.getAmount().getAmount().toPlainString(),
                     "P2P " + p.getPaymentId() + (p.getMemo() == null ? "" : " " + p.getMemo()),
-                    UUID.randomUUID().toString())));
+                    p.getPaymentId());
+            String transferId;
+            try {
+                transferId = coreRetry.execute(ctx -> core.postTransfer(transfer)).getTransferId();
+            } catch (CoreBankingException e) {
+                if (!"DUPLICATE".equals(e.getCode())) {
+                    throw e;
+                }
+                transferId = coreRetry.execute(ctx -> existingTransferId(p, e));
+                log.info("P2P already posted paymentId={} transferId={}", payment.getPaymentId(), transferId);
+            }
             payment.setStatus(PaymentStatus.SENT);
-            payment.setCoreTransferId(posted.getTransferId());
+            payment.setCoreTransferId(transferId);
             payment.setReleasedAt(new Date());
         } catch (CoreBankingException e) {
             payment.setStatus(PaymentStatus.FAILED);
             payment.setFailureReason(e.getCode());
             log.warn("P2P rejected by core paymentId={} code={}", payment.getPaymentId(), e.getCode());
             throw new PaymentRejectedException(e.getCode(), "Transfer rejected");
-        } catch (ResourceAccessException e) {
-            payment.setStatus(PaymentStatus.FAILED);
-            payment.setFailureReason("CORE_TIMEOUT");
-            log.error("P2P failed paymentId={} core-banking unavailable after {} attempts", payment.getPaymentId(),
-                    coreProps.getMaxAttempts());
-            throw new CoreUnavailableException("core-banking unavailable", e);
+        } catch (ResourceAccessException | UnconfirmedTransferException e) {
+            // Outcome unknown: core may have posted. Stays PROCESSING for reconciliation, never FAILED.
+            log.error("P2P unconfirmed paymentId={} core-banking outcome unknown after {} attempts, left {}",
+                    payment.getPaymentId(), coreProps.getMaxAttempts(), PaymentStatus.PROCESSING);
+            AuditLogger.record("AUD-P2P-PENDING", actor,
+                    "paymentId=" + payment.getPaymentId() + " cif=" + payment.getCif());
+            throw new CoreUnavailableException("core-banking outcome unknown", e);
         }
 
         log.info("P2P sent paymentId={} transferId={} amount={}", payment.getPaymentId(),
                 payment.getCoreTransferId(), amount.getAmount());
         AuditLogger.record("AUD-P2P-SEND", actor, "paymentId=" + payment.getPaymentId() + " cif=" + payment.getCif());
         return payment;
+    }
+
+    /**
+     * Core-banking answered DUPLICATE: an earlier attempt for this payment already posted. Reads that
+     * transfer back and checks it is this payment's debit.
+     */
+    private String existingTransferId(Payment payment, CoreBankingException duplicate) {
+        Matcher m = TRANSFER_ID.matcher(String.valueOf(duplicate.getMessage()));
+        if (!m.find()) {
+            throw new UnconfirmedTransferException("DUPLICATE without a transfer reference");
+        }
+        TransferResponse existing;
+        try {
+            existing = core.getTransfer(m.group());
+        } catch (CoreBankingException e) {
+            throw new UnconfirmedTransferException("transfer " + m.group() + " not readable: " + e.getCode());
+        }
+        if (existing == null || !payment.getPaymentId().equals(existing.getIdempotencyKey())) {
+            throw new UnconfirmedTransferException("transfer " + m.group() + " does not belong to this payment");
+        }
+        return existing.getTransferId();
+    }
+
+    /** A DUPLICATE answer whose existing transfer could not be confirmed as this payment's. */
+    private static final class UnconfirmedTransferException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        UnconfirmedTransferException(String message) {
+            super(message);
+        }
     }
 
     /** Core-banking keeps 35 characters of transfer memo after the payment reference. */

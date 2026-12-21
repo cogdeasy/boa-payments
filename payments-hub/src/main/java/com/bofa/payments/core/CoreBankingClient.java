@@ -47,6 +47,14 @@ public class CoreBankingClient {
         }
     }
 
+    public TransferResponse getTransfer(String transferId) {
+        try {
+            return rest.getForObject("/transfers/{id}", TransferResponse.class, transferId);
+        } catch (HttpStatusCodeException e) {
+            throw toCoreException(e);
+        }
+    }
+
     private CoreBankingException toCoreException(HttpStatusCodeException e) {
         String code = "CORE_" + e.getRawStatusCode();
         String message = e.getStatusText();
