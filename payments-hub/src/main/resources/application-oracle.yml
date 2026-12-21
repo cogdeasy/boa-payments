@@ -1,9 +1,10 @@
 # Shared environments (SIT/UAT/PROD) run on the PMTHUB Oracle 19c schema.
+# Credentials come from the environment / secret store; start-up fails when one is missing.
 spring:
   datasource:
     url: jdbc:oracle:thin:@//pmtdb-scan.bofa.com:1521/PMTHUB
-    username: PMT_APP
-    password: Pmthub#2020q3
+    username: ${PMT_DB_USERNAME:}
+    password: ${PMT_DB_PASSWORD:}
     driver-class-name: oracle.jdbc.OracleDriver
     hikari:
       maximum-pool-size: 20
@@ -14,4 +15,5 @@ spring:
 
 core:
   banking:
-    base-url: http://core-banking.bofa.com:8080/api/v1
+    # Must be an https:// URL; start-up fails otherwise (see SecretConfigGuard).
+    base-url: ${PMT_CORE_BASE_URL:}

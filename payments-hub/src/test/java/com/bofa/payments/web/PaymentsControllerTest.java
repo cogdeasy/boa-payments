@@ -9,9 +9,12 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Date;
+import java.util.UUID;
 
 import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
@@ -23,6 +26,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "boa.billpay.release-cron=-")
 @AutoConfigureMockMvc
 class PaymentsControllerTest {
+
+    private static final String PASSWORD = UUID.randomUUID().toString();
+
+    @DynamicPropertySource
+    static void localPassword(DynamicPropertyRegistry registry) {
+        registry.add("boa.security.local-password", () -> PASSWORD);
+    }
 
     @Autowired
     private MockMvc mvc;
@@ -39,7 +49,7 @@ class PaymentsControllerTest {
     @Test
     void customerListsOwnPayees() throws Exception {
         mvc.perform(get("/api/v1/payments/payees").param("cif", "100000001")
-                        .with(httpBasic("dana.whitfield", "Welcome1!")))
+                        .with(httpBasic("dana.whitfield", PASSWORD)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].payeeId").value("PY-1001"))
                 .andExpect(jsonPath("$[0].name").value("Con Edison"))
@@ -56,7 +66,7 @@ class PaymentsControllerTest {
         given(core.getAccount("104000123455")).willReturn(account);
 
         mvc.perform(post("/api/v1/payments/bill")
-                        .with(httpBasic("dana.whitfield", "Welcome1!"))
+                        .with(httpBasic("dana.whitfield", PASSWORD))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"cif\":\"100000001\",\"fromAccount\":\"104000123455\",\"payeeId\":\"PY-1001\","
                                 + "\"amount\":\"125.40\",\"sendOn\":\"" + inAWeek() + "\"}"))
@@ -72,7 +82,7 @@ class PaymentsControllerTest {
     @Test
     void customerCannotScheduleBillForAnotherCustomer() throws Exception {
         mvc.perform(post("/api/v1/payments/bill")
-                        .with(httpBasic("dana.whitfield", "Welcome1!"))
+                        .with(httpBasic("dana.whitfield", PASSWORD))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"cif\":\"100000002\",\"fromAccount\":\"211000048218\",\"payeeId\":\"PY-1004\","
                                 + "\"amount\":\"10.00\",\"sendOn\":\"2026-12-01\"}"))
