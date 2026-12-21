@@ -20,6 +20,7 @@
 
     <properties>
         <java.version>11</java.version>
+        <tomcat.version>9.0.124</tomcat.version>
         <boa-common.version>4.11.3</boa-common.version>
         <springfox.version>2.9.2</springfox.version>
         <jacoco.version>0.8.5</jacoco.version>
