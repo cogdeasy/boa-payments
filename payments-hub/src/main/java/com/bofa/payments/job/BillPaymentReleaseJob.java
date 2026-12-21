@@ -24,8 +24,8 @@ import java.util.List;
 
 /**
  * Releases scheduled bill payments whose send-on date has arrived: checks available funds in
- * core-banking and posts the debit to the bill pay suspense GL. Payments that hit an I/O error stay
- * SCHEDULED and are picked up by the next run.
+ * core-banking and posts the debit to the bill pay suspense GL. Payments that hit an I/O error are
+ * marked FAILED with CORE_UNAVAILABLE so they show up in the daily exceptions report.
  */
 @Component
 public class BillPaymentReleaseJob {
@@ -94,7 +94,8 @@ public class BillPaymentReleaseJob {
             fail(payment, e.getCode());
             return false;
         } catch (ResourceAccessException e) {
-            log.warn("bill payment release deferred paymentId={}: {}", payment.getPaymentId(), e.getMessage());
+            log.warn("bill payment release failed paymentId={}: {}", payment.getPaymentId(), e.getMessage());
+            fail(payment, "CORE_UNAVAILABLE");
             return false;
         }
     }

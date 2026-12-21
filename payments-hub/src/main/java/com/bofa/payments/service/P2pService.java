@@ -36,6 +36,7 @@ public class P2pService {
 
     static final Money PER_TRANSFER_LIMIT = Money.of("2500.00");
     static final Money DAILY_LIMIT = Money.of("2500.00");
+    static final int MAX_MEMO_FOR_CORE = 35;
 
     private final PaymentRepository payments;
     private final CoreBankingClient core;
@@ -102,7 +103,7 @@ public class P2pService {
             payment.setRecipientPhone(recipientValue);
         }
         payment.setAmount(amount);
-        payment.setMemo(request.getMemo());
+        payment.setMemo(memoForCore(request.getMemo()));
         payment.setSendOn(businessDate);
         payment.setStatus(PaymentStatus.PROCESSING);
         payment.setCreatedAt(now);
@@ -137,5 +138,13 @@ public class P2pService {
                 payment.getCoreTransferId(), amount.getAmount());
         AuditLogger.record("AUD-P2P-SEND", actor, "paymentId=" + payment.getPaymentId() + " cif=" + payment.getCif());
         return payment;
+    }
+
+    /** Core-banking keeps 35 characters of transfer memo after the payment reference. */
+    private static String memoForCore(String memo) {
+        if (memo == null) {
+            return null;
+        }
+        return memo.trim().substring(0, Math.min(MAX_MEMO_FOR_CORE, memo.length()));
     }
 }
