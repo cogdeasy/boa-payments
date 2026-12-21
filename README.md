@@ -11,14 +11,14 @@ and settlement out of suspense to the biller / P2P network is handled downstream
 |---|---|
 | Port | `8081` |
 | Base path | `/api/v1/payments` |
-| Runtime | Java 11, Spring Boot 2.3.12, Spring Data JPA, Spring Security (HTTP Basic) |
+| Runtime | Java 17, Spring Boot 4.1.4, Spring Data JPA, Spring Security (HTTP Basic) |
 | Database | H2 in-memory (default) / Oracle 19c (`oracle` profile) |
-| API docs | Swagger 2 (springfox) at `/swagger-ui.html`, spec at `/v2/api-docs` |
+| API docs | OpenAPI 3 (springdoc) at `/swagger-ui.html`, spec at `/v3/api-docs` |
 | Shared library | `com.bofa:boa-common:4.11.3` (vendored under `libs/boa-common`) |
 
 ## Quick start
 
-Requirements: JDK 11 and Maven 3.6+.
+Requirements: JDK 17 and Maven 3.6.3+.
 
 ```bash
 mvn clean install                       # builds boa-common, then payments-hub, runs tests
@@ -142,8 +142,9 @@ directly:
 | `crypto.LegacyTokenCipher` | tokenising payee account numbers at rest |
 
 boa-common is compiled for Java 8 and is built on `javax.xml.bind` and `javax.*` APIs, so the JAXB
-API and runtime are declared explicitly in `payments-hub/pom.xml` for Java 11. When boa-common moves
-to Java 17 / `jakarta.*` this service has to move with it. See `libs/README.md` for how to refresh
+API and runtime (`javax.xml.bind:jaxb-api`, `com.sun.xml.bind:jaxb-impl`) are declared explicitly in
+`payments-hub/pom.xml`; the hub itself is on Java 17 / `jakarta.*`. When boa-common moves to
+`jakarta.xml.bind`, `RemittanceAdvice` and those two dependencies have to move with it. See `libs/README.md` for how to refresh
 the vendored copy.
 
 ## Operations
@@ -154,5 +155,5 @@ the vendored copy.
 
 ## Build
 
-* CI: `Jenkinsfile` (shared `maven && jdk11` agents, publishes to Nexus from `main`).
+* CI: `Jenkinsfile` (shared `maven && jdk17` agents, publishes to Nexus from `main`).
 * Coverage: `mvn verify` writes JaCoCo to `payments-hub/target/site/jacoco`.

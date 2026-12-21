@@ -2,13 +2,13 @@ package com.bofa.payments.config;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.retry.RetryCallback;
 import org.springframework.retry.RetryContext;
+import org.springframework.retry.RetryListener;
 import org.springframework.retry.backoff.FixedBackOffPolicy;
-import org.springframework.retry.listener.RetryListenerSupport;
 import org.springframework.retry.policy.SimpleRetryPolicy;
 import org.springframework.retry.support.RetryTemplate;
 import org.springframework.web.client.ResourceAccessException;
@@ -27,8 +27,8 @@ public class CoreBankingClientConfig {
         return builder
                 .rootUri(props.getBaseUrl())
                 .basicAuthentication(props.getUsername(), props.getPassword())
-                .setConnectTimeout(Duration.ofMillis(props.getConnectTimeoutMs()))
-                .setReadTimeout(Duration.ofMillis(props.getReadTimeoutMs()))
+                .connectTimeout(Duration.ofMillis(props.getConnectTimeoutMs()))
+                .readTimeout(Duration.ofMillis(props.getReadTimeoutMs()))
                 .build();
     }
 
@@ -44,7 +44,7 @@ public class CoreBankingClientConfig {
         FixedBackOffPolicy backOff = new FixedBackOffPolicy();
         backOff.setBackOffPeriod(props.getBackoffMs());
         template.setBackOffPolicy(backOff);
-        template.registerListener(new RetryListenerSupport() {
+        template.registerListener(new RetryListener() {
             @Override
             public <T, E extends Throwable> void onError(RetryContext context, RetryCallback<T, E> callback,
                                                          Throwable throwable) {

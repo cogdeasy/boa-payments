@@ -1,7 +1,7 @@
-// Payments zone build. Runs on the shared Maven agents (JDK 11 + Maven 3.6).
+// Payments zone build. Runs on the shared Maven agents (JDK 17 + Maven 3.6.3+).
 // Owner: payments-platform@bofa.com
 pipeline {
-    agent { label 'maven && jdk11' }
+    agent { label 'maven && jdk17' }
 
     options {
         buildDiscarder(logRotator(numToKeepStr: '20'))
@@ -9,7 +9,7 @@ pipeline {
     }
 
     environment {
-        JAVA_HOME = '/opt/jdk-11'
+        JAVA_HOME = '/opt/jdk-17'
         MAVEN_OPTS = '-Xmx1g -Dmaven.artifact.threads=10'
         NEXUS = 'https://nexus.bofa.com/repository/maven-releases'
     }

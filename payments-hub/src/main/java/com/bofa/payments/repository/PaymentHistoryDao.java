@@ -34,7 +34,7 @@ public class PaymentHistoryDao {
             sql.append(" AND status = '").append(status.toUpperCase()).append("'");
         }
         sql.append(" ORDER BY ").append(sort == null || sort.isEmpty() ? DEFAULT_SORT : sort);
-        return jdbc.query(sql.toString(), new Object[]{cif}, ROW_MAPPER);
+        return jdbc.query(sql.toString(), ROW_MAPPER, cif);
     }
 
     private static final RowMapper<PaymentView> ROW_MAPPER = (rs, rowNum) -> {
