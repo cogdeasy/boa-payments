@@ -1,6 +1,9 @@
 package com.bofa.payments.config;
 
-import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+import org.apache.hc.client5.http.impl.DefaultHttpRequestRetryStrategy;
+import org.apache.hc.core5.http.HttpResponse;
+import org.apache.hc.core5.http.protocol.HttpContext;
+import org.apache.hc.core5.util.TimeValue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
@@ -26,15 +29,31 @@ public class CoreBankingClientConfig {
 
     @Bean
     public RestTemplate coreBankingRestTemplate(RestTemplateBuilder builder, CoreBankingProperties props) {
-        // HttpClient 5 resends any request, POST included, that gets a 429 or 503; coreRetry is the only retry.
         return builder
                 .requestFactoryBuilder(ClientHttpRequestFactoryBuilder.httpComponents()
-                        .withHttpClientCustomizer(HttpClientBuilder::disableAutomaticRetries))
+                        .withHttpClientCustomizer(client -> client.setRetryStrategy(new DroppedConnectionRetryStrategy())))
                 .rootUri(props.getBaseUrl())
                 .basicAuthentication(props.getUsername(), props.getPassword())
                 .connectTimeout(Duration.ofMillis(props.getConnectTimeoutMs()))
                 .readTimeout(Duration.ofMillis(props.getReadTimeoutMs()))
                 .build();
+    }
+
+    /**
+     * Resends an idempotent request (account lookups) whose connection dropped, as HttpClient 4 did.
+     * Unlike the HttpClient 5 default it never resends because of a 429 or 503 response, which would
+     * re-post a transfer outside {@code coreRetry}.
+     */
+    static class DroppedConnectionRetryStrategy extends DefaultHttpRequestRetryStrategy {
+
+        DroppedConnectionRetryStrategy() {
+            super(3, TimeValue.ZERO_MILLISECONDS);
+        }
+
+        @Override
+        public boolean retryRequest(HttpResponse response, int execCount, HttpContext context) {
+            return false;
+        }
     }
 
     /**
