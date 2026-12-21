@@ -100,6 +100,14 @@ class PaymentsControllerTest {
     }
 
     @Test
+    void trailingSlashStillReachesTheEndpoint() throws Exception {
+        mvc.perform(get("/api/v1/payments/payees/").param("cif", "100000001")
+                        .with(httpBasic("dana.whitfield", "Welcome1!")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].payeeId").value("PY-1001"));
+    }
+
+    @Test
     void unknownPathIsNotFound() throws Exception {
         mvc.perform(get("/api/v1/nope").with(httpBasic("dana.whitfield", "Welcome1!")))
                 .andExpect(status().isNotFound())
