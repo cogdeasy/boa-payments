@@ -79,7 +79,7 @@ java -jar payments-hub/target/payments-hub.jar --spring.profiles.active=platform
 |---|---|---|---|
 | GET | `/api/v1/payments/payees?cif=` | CUSTOMER, TELLER | active payees, account shown as last four |
 | POST | `/api/v1/payments/payees` | CUSTOMER, TELLER | add payee |
-| DELETE | `/api/v1/payments/payees/{payeeId}` | CUSTOMER, TELLER | soft delete |
+| DELETE | `/api/v1/payments/payees/{payeeId}` | CUSTOMER, TELLER | soft delete; cancels the payee's `SCHEDULED` bill payments |
 | POST | `/api/v1/payments/bill` | CUSTOMER, TELLER | `{cif, fromAccount, payeeId, amount, sendOn}` -> `{paymentId, status: SCHEDULED}` |
 | POST | `/api/v1/payments/p2p` | CUSTOMER, TELLER | `{cif, fromAccount, recipient: {email\|phone}, amount, memo}` -> `{paymentId, status: SENT}` |
 | GET | `/api/v1/payments/history?cif=` | authenticated | optional `status`, `sort` |

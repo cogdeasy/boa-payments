@@ -3,7 +3,10 @@ package com.bofa.payments.service;
 import com.bofa.common.crypto.LegacyTokenCipher;
 import com.bofa.common.util.AuditLogger;
 import com.bofa.payments.domain.Payee;
+import com.bofa.payments.domain.Payment;
+import com.bofa.payments.domain.PaymentStatus;
 import com.bofa.payments.repository.PayeeRepository;
+import com.bofa.payments.repository.PaymentRepository;
 import com.bofa.payments.web.dto.NewPayeeRequest;
 import com.bofa.payments.web.dto.PayeeView;
 import org.springframework.stereotype.Service;
@@ -15,10 +18,14 @@ import java.util.stream.Collectors;
 @Service
 public class PayeeService {
 
-    private final PayeeRepository payees;
+    public static final String PAYEE_REMOVED = "PAYEE_REMOVED";
 
-    public PayeeService(PayeeRepository payees) {
+    private final PayeeRepository payees;
+    private final PaymentRepository payments;
+
+    public PayeeService(PayeeRepository payees, PaymentRepository payments) {
         this.payees = payees;
+        this.payments = payments;
     }
 
     @Transactional(readOnly = true)
@@ -43,11 +50,18 @@ public class PayeeService {
         return toView(payee);
     }
 
+    /** Soft-deletes the payee and cancels its bill payments that have not been released yet. */
     @Transactional
     public void removePayee(String cif, String payeeId, String actor) {
         Payee payee = requireActivePayee(cif, payeeId);
         payee.setActive(false);
         AuditLogger.record("AUD-PY-DEL", actor, "cif=" + cif + " payeeId=" + payeeId);
+        for (Payment payment : payments.findByPayeeIdAndStatus(payeeId, PaymentStatus.SCHEDULED)) {
+            payment.setStatus(PaymentStatus.CANCELLED);
+            payment.setFailureReason(PAYEE_REMOVED);
+            AuditLogger.record("AUD-BP-CANCEL", actor,
+                    "paymentId=" + payment.getPaymentId() + " reason=" + PAYEE_REMOVED);
+        }
     }
 
     @Transactional(readOnly = true)
