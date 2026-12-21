@@ -78,4 +78,44 @@ class PaymentsControllerTest {
                                 + "\"amount\":\"10.00\",\"sendOn\":\"2026-12-01\"}"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void historyFiltersByStatusAndSortsByAnAllowedColumn() throws Exception {
+        mvc.perform(get("/api/v1/payments/history").param("cif", "100000001")
+                        .param("status", "released").param("sort", "amount asc")
+                        .with(httpBasic("dana.whitfield", "Welcome1!")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].status").value("RELEASED"));
+
+        mvc.perform(get("/api/v1/payments/history").param("cif", "100000001")
+                        .param("sort", "amount ASC, created_at desc")
+                        .with(httpBasic("dana.whitfield", "Welcome1!")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].amount").value("45.00"));
+    }
+
+    @Test
+    void historyRejectsSqlInTheStatusFilter() throws Exception {
+        mvc.perform(get("/api/v1/payments/history").param("cif", "100000001")
+                        .param("status", "x' OR '1'='1")
+                        .with(httpBasic("dana.whitfield", "Welcome1!")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void historyRejectsSqlInTheSortParameter() throws Exception {
+        for (String sort : new String[]{
+                "(SELECT account_token FROM payee WHERE ROWNUM = 1)",
+                "created_at; DROP TABLE payment",
+                "account_token",
+                "amount DESC NULLS LAST"}) {
+            mvc.perform(get("/api/v1/payments/history").param("cif", "100000001")
+                            .param("sort", sort)
+                            .with(httpBasic("dana.whitfield", "Welcome1!")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+        }
+    }
 }
