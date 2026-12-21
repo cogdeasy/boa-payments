@@ -73,6 +73,15 @@ java -jar payments-hub/target/payments-hub.jar --spring.profiles.active=platform
 java -jar payments-hub/target/payments-hub.jar --spring.profiles.active=platform,oracle
 ```
 
+No credentials are kept in the config files. Outside the `local` profile they come from the
+environment (in SIT/UAT/PROD, from the secret store). The service does not start without the
+core-banking login; without the database login the Oracle connection fails at startup:
+
+| variable | used by | what |
+|---|---|---|
+| `PMT_CORE_USERNAME`, `PMT_CORE_PASSWORD` | `platform` | service login for core-banking |
+| `PMT_DB_USERNAME`, `PMT_DB_PASSWORD` | `oracle` | Oracle schema login |
+
 ## API
 
 | method | path | role | notes |
