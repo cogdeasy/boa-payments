@@ -139,12 +139,27 @@ directly:
 | `util.BankDates` | bank time zone, business-date and `sendOn` parsing |
 | `util.AuditLogger` | `AUD-*` audit trail |
 | `xml.StatementXml` | XML remittance export (`javax.xml.bind`) |
-| `crypto.LegacyTokenCipher` | tokenising payee account numbers at rest |
+| `crypto.LegacyTokenCipher` | reading TKN-1 payee tokens during the one-off re-encryption only (see below) |
 
 boa-common is compiled for Java 8 and is built on `javax.xml.bind` and `javax.*` APIs, so the JAXB
 API and runtime are declared explicitly in `payments-hub/pom.xml` for Java 11. When boa-common moves
 to Java 17 / `jakarta.*` this service has to move with it. See `libs/README.md` for how to refresh
 the vendored copy.
+
+### Payee account tokenisation
+
+Payee account numbers are stored in `PAYEE.ACCOUNT_TOKEN` as TKN-2 tokens: AES-256-GCM with a random
+nonce per value (`security.AccountTokenCipher`), written as `v2:<base64>`.
+
+* The key is a base64-encoded 32-byte value supplied at runtime as `BOA_TOKENISATION_KEY`
+  (`boa.tokenisation.key`) from the secret store. It is never committed. The service refuses to start
+  without it, except on the `local` profile with the in-memory H2 database, where a throwaway key is
+  generated per run. Generate one with `openssl rand -base64 32`.
+* Rows written before TKN-2 used the boa-common `LegacyTokenCipher` (DES, key in source, treated as
+  disclosed). To re-encrypt them: apply `ops/sql/payee-account-token-tkn2.sql` (widens the column),
+  then start one instance with `BOA_TOKENISATION_MIGRATE_LEGACY=true`. The run is idempotent, logs the
+  row count and writes one `AUD-PY-RETOKEN` audit line. Database backups taken before the migration
+  still hold TKN-1 tokens.
 
 ## Operations
 
