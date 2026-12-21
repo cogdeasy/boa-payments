@@ -31,7 +31,7 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
             .and()
             .authorizeRequests()
                 .antMatchers("/actuator/**", "/h2-console/**").permitAll()
-                .antMatchers("/swagger-ui.html", "/swagger-resources/**", "/v2/api-docs", "/webjars/**").permitAll()
+                .antMatchers("/swagger-ui.html", "/swagger-resources/**", "/v2/api-docs", "/webjars/**").hasAnyRole("TELLER", "OPS")
                 .antMatchers("/__stub/**").permitAll()
                 .antMatchers("/api/v1/payments/ops/**").hasRole("OPS")
                 .anyRequest().authenticated()

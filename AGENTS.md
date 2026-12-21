@@ -29,7 +29,7 @@ Smoke test once running:
 curl -u dana.whitfield:Welcome1! 'http://localhost:8081/api/v1/payments/payees?cif=100000001'
 ```
 
-Swagger UI: `http://localhost:8081/swagger-ui.html`.
+Swagger UI: `http://localhost:8081/swagger-ui.html` (TELLER or OPS login, e.g. `teller01`).
 
 Local stub controls (local profile only): `GET /__stub/core/api/v1/transfers` lists everything
 posted to the stub ledger; `POST /__stub/core/latency?slowRatio=0.5` makes that share of transfer

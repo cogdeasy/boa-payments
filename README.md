@@ -13,7 +13,7 @@ and settlement out of suspense to the biller / P2P network is handled downstream
 | Base path | `/api/v1/payments` |
 | Runtime | Java 11, Spring Boot 2.3.12, Spring Data JPA, Spring Security (HTTP Basic) |
 | Database | H2 in-memory (default) / Oracle 19c (`oracle` profile) |
-| API docs | Swagger 2 (springfox) at `/swagger-ui.html`, spec at `/v2/api-docs` |
+| API docs | Swagger 2 (springfox) at `/swagger-ui.html`, spec at `/v2/api-docs` (TELLER or OPS login required) |
 | Shared library | `com.bofa:boa-common:4.11.3` (vendored under `libs/boa-common`) |
 
 ## Quick start
