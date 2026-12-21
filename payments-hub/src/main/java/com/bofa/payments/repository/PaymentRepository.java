@@ -19,6 +19,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByStatusAndSendOnLessThanEqualOrderBySendOnAsc(PaymentStatus status, Date sendOn);
 
     @Query("select sum(p.amount) from Payment p where p.cif = :cif and p.type = :type "
-            + "and p.status = com.bofa.payments.domain.PaymentStatus.SENT and p.createdAt >= :since")
-    Money sumSentSince(@Param("cif") String cif, @Param("type") PaymentType type, @Param("since") Date since);
+            + "and p.status = com.bofa.payments.domain.PaymentStatus.SENT and p.sendOn = :businessDate")
+    Money sumSentOn(@Param("cif") String cif, @Param("type") PaymentType type,
+                    @Param("businessDate") Date businessDate);
 }

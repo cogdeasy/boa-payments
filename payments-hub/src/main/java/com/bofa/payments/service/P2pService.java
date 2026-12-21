@@ -75,7 +75,7 @@ public class P2pService {
         }
         Date now = Date.from(clock.instant());
         Date businessDate = BankDates.businessDate(now);
-        Money sentToday = payments.sumSentSince(request.getCif(), PaymentType.P2P, businessDate);
+        Money sentToday = payments.sumSentOn(request.getCif(), PaymentType.P2P, businessDate);
         if (sentToday == null) {
             sentToday = Money.zero();
         }
