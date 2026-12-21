@@ -13,7 +13,7 @@ Rules:
 - Do not patch these sources. Fixes go to the platform repository; pick them up by replacing the
   directory with the new release and bumping the version in `payments-hub/pom.xml` (`boa-common.version`).
 - `boa-common` 4.11.x targets Java 8 bytecode and uses `javax.xml.bind` (JAXB) and log4j 1.2. The hub
-  supplies a JAXB runtime because it runs on Java 11.
+  supplies a JAXB runtime because it runs on Java 17.
 - The hub uses `Money`, `AccountNumbers`, `BankDates`, `AuditLogger`, `StatementXml` and
   `LegacyTokenCipher` directly. Any platform release that changes their package names, bytecode level or
   XML binding API needs a matching change in the hub.

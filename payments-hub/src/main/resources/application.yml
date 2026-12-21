@@ -27,6 +27,9 @@ spring:
         web-allow-others: true
   jackson:
     default-property-inclusion: non_null
+    mapper:
+      # Jackson 3 sorts properties alphabetically by default; keep the declared field order on the wire.
+      sort-properties-alphabetically: false
 
 core:
   banking:

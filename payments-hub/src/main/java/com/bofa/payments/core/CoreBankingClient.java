@@ -1,13 +1,13 @@
 package com.bofa.payments.core;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.bofa.common.util.AccountNumbers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Thin client over the core-banking account and posting API ({@code /api/v1}).
@@ -48,19 +48,19 @@ public class CoreBankingClient {
     }
 
     private CoreBankingException toCoreException(HttpStatusCodeException e) {
-        String code = "CORE_" + e.getRawStatusCode();
+        String code = "CORE_" + e.getStatusCode().value();
         String message = e.getStatusText();
         try {
             JsonNode body = mapper.readTree(e.getResponseBodyAsString());
             if (body.hasNonNull("code")) {
-                code = body.get("code").asText();
+                code = body.get("code").asString();
             }
             if (body.hasNonNull("message")) {
-                message = body.get("message").asText();
+                message = body.get("message").asString();
             }
         } catch (Exception ignored) {
             // non-JSON error page from the gateway; keep the status line
         }
-        return new CoreBankingException(e.getRawStatusCode(), code, message);
+        return new CoreBankingException(e.getStatusCode().value(), code, message);
     }
 }

@@ -5,10 +5,10 @@ import com.bofa.payments.core.CoreBankingClient;
 import com.bofa.common.util.BankDates;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Date;
@@ -27,7 +27,7 @@ class PaymentsControllerTest {
     @Autowired
     private MockMvc mvc;
 
-    @MockBean
+    @MockitoBean
     private CoreBankingClient core;
 
     @Test
@@ -77,5 +77,47 @@ class PaymentsControllerTest {
                         .content("{\"cif\":\"100000002\",\"fromAccount\":\"211000048218\",\"payeeId\":\"PY-1004\","
                                 + "\"amount\":\"10.00\",\"sendOn\":\"2026-12-01\"}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void opsReleaseIsRefusedForCustomers() throws Exception {
+        mvc.perform(post("/api/v1/payments/ops/release-bills")
+                        .with(httpBasic("dana.whitfield", "Welcome1!")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void opsReleaseIsAllowedForOps() throws Exception {
+        CoreAccount account = new CoreAccount();
+        account.setStatus("OPEN");
+        account.setAvailableBalance("0.00");
+        given(core.getAccount(org.mockito.ArgumentMatchers.anyString())).willReturn(account);
+
+        mvc.perform(post("/api/v1/payments/ops/release-bills")
+                        .with(httpBasic("ops.batch", "Ops#Batch1")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.released").isNumber());
+    }
+
+    @Test
+    void trailingSlashStillReachesTheEndpoint() throws Exception {
+        mvc.perform(get("/api/v1/payments/payees/").param("cif", "100000001")
+                        .with(httpBasic("dana.whitfield", "Welcome1!")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].payeeId").value("PY-1001"));
+    }
+
+    @Test
+    void unknownPathIsNotFound() throws Exception {
+        mvc.perform(get("/api/v1/nope").with(httpBasic("dana.whitfield", "Welcome1!")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void apiDocsAreServedWithoutAuthentication() throws Exception {
+        mvc.perform(get("/v3/api-docs/payments"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/v1/payments/bill']").exists());
     }
 }

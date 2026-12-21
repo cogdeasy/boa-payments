@@ -4,7 +4,7 @@ Notes for anyone (human or automated) working in this repository.
 
 ## Layout
 
-* `pom.xml` reactor: `libs/boa-common` (pinned shared library, Java 8) then `payments-hub` (Java 11).
+* `pom.xml` reactor: `libs/boa-common` (pinned shared library, Java 8) then `payments-hub` (Java 17).
 * `payments-hub/src/main/java/com/bofa/payments` app code; packages `web`, `service`, `job`,
   `core`, `domain`, `repository`, `export`, `security`, `config`, `seed`, `stub`.
 * `payments-hub/src/main/resources` `application*.yml` per profile (`local`, `platform`, `oracle`).
@@ -12,7 +12,7 @@ Notes for anyone (human or automated) working in this repository.
 
 ## Commands
 
-JDK 11 must be on `JAVA_HOME`.
+JDK 17 must be on `JAVA_HOME`.
 
 ```bash
 mvn clean install                         # full build + tests (also installs boa-common 4.11.3 locally)
