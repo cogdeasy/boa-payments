@@ -89,6 +89,9 @@ public class P2pService {
         } catch (CoreBankingException e) {
             throw new PaymentRejectedException(e.getCode(), "Account lookup failed");
         }
+        if (!request.getCif().equals(account.getCif())) {
+            throw new PaymentRejectedException("INVALID_ACCOUNT", "Account cannot be used for P2P");
+        }
         if (!account.isOpen()) {
             throw new PaymentRejectedException("ACCOUNT_NOT_OPEN", "Account is not open");
         }

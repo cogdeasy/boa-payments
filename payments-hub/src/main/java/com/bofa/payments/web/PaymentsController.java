@@ -94,6 +94,7 @@ public class PaymentsController {
     @ResponseStatus(HttpStatus.CREATED)
     @ApiOperation("Send money to a person by email or mobile number")
     public PaymentResponse sendP2p(@Valid @RequestBody P2pRequest request, Authentication auth) {
+        access.assertCanAct(auth, request.getCif());
         Payment payment = p2pService.send(request, auth.getName());
         return new PaymentResponse(payment.getPaymentId(), payment.getStatus().name());
     }
