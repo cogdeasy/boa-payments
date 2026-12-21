@@ -50,6 +50,7 @@ public class CoreBankingClient {
     private CoreBankingException toCoreException(HttpStatusCodeException e) {
         String code = "CORE_" + e.getRawStatusCode();
         String message = e.getStatusText();
+        String transferId = null;
         try {
             JsonNode body = mapper.readTree(e.getResponseBodyAsString());
             if (body.hasNonNull("code")) {
@@ -58,9 +59,12 @@ public class CoreBankingClient {
             if (body.hasNonNull("message")) {
                 message = body.get("message").asText();
             }
+            if (body.hasNonNull("transferId")) {
+                transferId = body.get("transferId").asText();
+            }
         } catch (Exception ignored) {
             // non-JSON error page from the gateway; keep the status line
         }
-        return new CoreBankingException(e.getRawStatusCode(), code, message);
+        return new CoreBankingException(e.getRawStatusCode(), code, message, transferId);
     }
 }

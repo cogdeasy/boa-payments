@@ -9,7 +9,6 @@ import com.bofa.payments.core.CoreAccount;
 import com.bofa.payments.core.CoreBankingClient;
 import com.bofa.payments.core.CoreBankingException;
 import com.bofa.payments.core.TransferRequest;
-import com.bofa.payments.core.TransferResponse;
 import com.bofa.payments.domain.Payment;
 import com.bofa.payments.domain.PaymentStatus;
 import com.bofa.payments.domain.PaymentType;
@@ -23,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.util.Date;
-import java.util.UUID;
 
 /**
  * Person-to-person transfers to an email or US mobile number. Funds are debited from the customer's
@@ -110,15 +108,28 @@ public class P2pService {
         payment.setPaymentId(PaymentReferences.paymentId("P2P", businessDate, payment.getId()));
         final Payment p = payment;
 
+        // One request, and so one idempotency key, for every attempt: a retry after a read timeout must
+        // replay the same posting, not create a second one.
+        final TransferRequest transfer = new TransferRequest(
+                p.getFromAccount(),
+                coreProps.getSuspenseAccount(),
+                p.getAmount().getAmount().toPlainString(),
+                "P2P " + p.getPaymentId() + (p.getMemo() == null ? "" : " " + p.getMemo()),
+                p.getPaymentId());
         try {
-            TransferResponse posted = coreRetry.execute(ctx -> core.postTransfer(new TransferRequest(
-                    p.getFromAccount(),
-                    coreProps.getSuspenseAccount(),
-                    p.getAmount().getAmount().toPlainString(),
-                    "P2P " + p.getPaymentId() + (p.getMemo() == null ? "" : " " + p.getMemo()),
-                    UUID.randomUUID().toString())));
+            String transferId;
+            try {
+                transferId = coreRetry.execute(ctx -> core.postTransfer(transfer)).getTransferId();
+            } catch (CoreBankingException e) {
+                if (!"DUPLICATE".equals(e.getCode())) {
+                    throw e;
+                }
+                // An earlier attempt timed out on our side but was posted by core-banking.
+                log.info("P2P already posted paymentId={} transferId={}", payment.getPaymentId(), e.getTransferId());
+                transferId = e.getTransferId();
+            }
             payment.setStatus(PaymentStatus.SENT);
-            payment.setCoreTransferId(posted.getTransferId());
+            payment.setCoreTransferId(transferId);
             payment.setReleasedAt(new Date());
         } catch (CoreBankingException e) {
             payment.setStatus(PaymentStatus.FAILED);
