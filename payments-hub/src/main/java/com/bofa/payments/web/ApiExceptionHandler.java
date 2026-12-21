@@ -30,7 +30,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(CoreUnavailableException.class)
     public ResponseEntity<ApiError> coreUnavailable(CoreUnavailableException e) {
         return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT)
-                .body(new ApiError("CORE_TIMEOUT", "Payment could not be completed, please try again"));
+                .body(new ApiError("CORE_TIMEOUT", "Payment is pending confirmation. Do not send it again; check payment history for the outcome"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -9,6 +9,7 @@ public class TransferResponse {
     private String status;
     private String postedAt;
     private String businessDate;
+    private String idempotencyKey;
 
     public String getTransferId() { return transferId; }
     public void setTransferId(String transferId) { this.transferId = transferId; }
@@ -18,4 +19,6 @@ public class TransferResponse {
     public void setPostedAt(String postedAt) { this.postedAt = postedAt; }
     public String getBusinessDate() { return businessDate; }
     public void setBusinessDate(String businessDate) { this.businessDate = businessDate; }
+    public String getIdempotencyKey() { return idempotencyKey; }
+    public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
 }

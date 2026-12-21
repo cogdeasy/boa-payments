@@ -65,8 +65,10 @@ public class CoreBankingStubController {
         String from = body.get("fromAccount");
         String to = body.get("toAccount");
         String key = body.get("idempotencyKey");
-        if (ledger.transferByKey(key) != null) {
-            return error(HttpStatus.CONFLICT, "DUPLICATE", "Idempotency key already used");
+        Map<String, String> existing = ledger.transferByKey(key);
+        if (existing != null) {
+            return error(HttpStatus.CONFLICT, "DUPLICATE",
+                    "Transfer already submitted as " + existing.get("transferId"));
         }
         StubLedger.StubAccount source = ledger.account(from);
         if (source == null || ledger.account(to) == null) {
@@ -94,6 +96,16 @@ public class CoreBankingStubController {
     @GetMapping("/api/v1/transfers")
     public List<Map<String, String>> transfers() {
         return ledger.transfers();
+    }
+
+    @GetMapping("/api/v1/transfers/{transferId}")
+    public ResponseEntity<?> transfer(@PathVariable String transferId) {
+        for (Map<String, String> t : ledger.transfers()) {
+            if (t.get("transferId").equals(transferId)) {
+                return ResponseEntity.ok(t);
+            }
+        }
+        return error(HttpStatus.NOT_FOUND, "TRANSFER_NOT_FOUND", "No such transfer");
     }
 
     @PostMapping("/latency")
